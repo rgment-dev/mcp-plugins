@@ -28,7 +28,7 @@ a task is done, you are the one who closes it.
 In Claude Code:
 
 ```console
-/plugin install tisty --marketplace rgdevment/mcp-plugins
+/plugin install tisty --marketplace rgment-dev/mcp-plugins
 ```
 
 In Cursor, from the [Cursor Directory](https://cursor.directory/plugins).
@@ -40,12 +40,13 @@ its own, and Settings › Agents closes it. The plugin finds it by itself: the
 Microsoft Store copy, the Windows installer's, `/Applications` on a Mac,
 Homebrew or your PATH, and uses the newest when there are several. It talks to
 the app's own MCP server, so what your assistant writes always matches the
-version of your data. Nothing leaves your computer.
+version of your data. This link makes no network calls of its own; what your
+assistant reads goes to the service it uses.
 
 | Install Tisty | |
 | --- | --- |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9PGVWXD8X93N) or `winget install rgdevment.Tisty` |
-| macOS | `brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask tisty` |
+| macOS | `brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/tisty` |
 | Every way | [Installation guide](https://www.tisty.app/docs/installation/) |
 
 Without Tisty, the assistant gets one tool, `install_tisty`, that tells you how
@@ -113,7 +114,7 @@ on your computer; Claude Code and Claude Desktop can.
 - [What an assistant may do](https://www.tisty.app/docs/mcp-permissions/)
 - [MCP tools](https://www.tisty.app/docs/mcp-tools/)
 - [Privacy](https://www.tisty.app/privacy/)
-- [Issues with the plugin](https://github.com/rgdevment/mcp-plugins/issues),
-  [issues with Tisty](https://github.com/rgdevment/Tisty/issues)
+- [Issues with the plugin](https://github.com/rgment-dev/mcp-plugins/issues),
+  [issues with Tisty](https://github.com/rgment-dev/Tisty/issues)
 
 Apache-2.0. Tisty itself is AGPL-3.0.
