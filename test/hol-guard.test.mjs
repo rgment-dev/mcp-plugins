@@ -309,3 +309,9 @@ test("the real profile names in its words the tools it lets through", () => {
     assert.deepEqual([...new Set(words.match(/workspace_\w+/g))].sort(), inherits);
   }
 });
+
+test("the real profile's texts fit what HOL Guard's schema takes", () => {
+  const profile = JSON.parse(readFileSync(REAL_PROFILE, "utf8"));
+  assert.ok(profile.description.length <= 512);
+  for (const words of profile.saferAlternatives) assert.ok(words.length <= 256, `${words.length}: ${words}`);
+});
