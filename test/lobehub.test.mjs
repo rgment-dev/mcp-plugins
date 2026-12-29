@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { parseArgs, refresh, surfaceChanged } from "../scripts/lobehub.mjs";
+import { AT, parseArgs, refresh, surfaceChanged } from "../scripts/lobehub.mjs";
 
 function makeManifest(overrides = {}) {
   return {
@@ -176,5 +176,31 @@ test("refresh updates manifest and preserves owner metadata when tools, resource
         assert.deepEqual(written.tags, current.tags);
       });
     }
+  }
+});
+
+// What @lobehub/market-sdk 0.57.0 types a plugin version with; LobeHub refuses the whole listing for one field more.
+const TAKES = {
+  listing: [
+    "artifacts", "author", "authorUrl", "category", "cloudEndpoint", "deploymentOptions", "description", "homepage",
+    "icon", "identifier", "localizations", "name", "prompts", "resources", "tags", "tools", "version",
+  ],
+  option: ["connection", "description", "installationDetails", "installationMethod", "isRecommended", "oauth"],
+  connection: ["args", "command", "configSchema", "type", "url"],
+  installation: [
+    "buildCommand", "buildContext", "buildRequired", "env", "fileName", "gitRepo", "headers", "imageName", "oauth",
+    "packageName", "remotePackage", "repositoryUrlToClone", "requirementsFile", "runCommandExample", "setupSteps", "url",
+  ],
+};
+
+test("the real listing holds only fields LobeHub takes", () => {
+  const listing = JSON.parse(readFileSync(new URL(`../${AT}`, import.meta.url), "utf8"));
+  const beyond = (value, takes) => Object.keys(value).filter((key) => !takes.includes(key));
+  assert.deepEqual(beyond(listing, TAKES.listing), []);
+  assert.ok(listing.deploymentOptions.length);
+  for (const option of listing.deploymentOptions) {
+    assert.deepEqual(beyond(option, TAKES.option), []);
+    assert.deepEqual(beyond(option.connection, TAKES.connection), []);
+    assert.deepEqual(beyond(option.installationDetails, TAKES.installation), []);
   }
 });

@@ -66,9 +66,9 @@ what moved with the proof. After a `git push`, a `gh pr create` or a
 while it has none (Tisty 1.56 or later).
 They need a Tisty whose command line has `tisty hook`; with an older one they
 stay silent.
-Tisty's Settings › Agents adds the same hooks to Cursor, GitHub Copilot, Codex
-and Antigravity, and its switch **Remind it when a turn starts and ends** turns
-them off.
+Tisty's Settings › Agents adds the same hooks to other assistants, named in
+[Hooks and skills](https://www.tisty.app/docs/hooks-and-skills/), and its switch
+**Remind it when a turn starts and ends** turns them off.
 
 From 1.8.0, with Tisty 1.57 or later, the hooks also count each skill your
 agent uses: in Claude Code when the agent calls it or you type `/name`, in

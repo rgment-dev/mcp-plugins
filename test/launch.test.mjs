@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
-import { newest, newer, places, standIn, versionOf } from "../plugins/tisty/server/launch.mjs";
+import { installedAt, newest, newer, newestFirst, places, standIn, versionOf } from "../plugins/tisty/server/launch.mjs";
 
 const LAUNCHER = new URL("../plugins/tisty/server/tisty.mjs", import.meta.url);
 
@@ -158,4 +158,39 @@ test("with Tisty, the launcher hands stdio to `tisty mcp`", { skip: process.plat
   assert.equal(await line(), "hello");
   launcher.stdin.end();
   assert.equal(await new Promise((done) => launcher.on("exit", done)), 0);
+});
+
+const THREE = ["store", "installer", "path"];
+const versions = (said) => (file) => said[file] && `tisty ${said[file]}`;
+
+test("hooks speak to the newest Tisty first and keep the others behind it", () => {
+  const ask = versions({ store: "1.60.0", installer: "1.61.0" });
+  assert.deepEqual(newestFirst(THREE, { at: (file) => file, ask }), ["installer", "store", "path"]);
+});
+
+test("one Tisty alone is never asked its version, however many names lead to it", () => {
+  const ask = () => assert.fail("asked");
+  assert.deepEqual(newestFirst(THREE, { at: (file) => (file === "installer" ? file : undefined), ask }), THREE);
+  assert.deepEqual(newestFirst(THREE, { at: () => "the same file", ask }), THREE);
+  assert.deepEqual(newestFirst(THREE, { at: () => undefined, ask }), THREE);
+});
+
+test("when no Tisty tells its version the places stay as they were", () => {
+  assert.deepEqual(newestFirst(THREE, { at: (file) => file, ask: () => undefined }), THREE);
+});
+
+test("a link and the file it leads to are one install, and nothing there is none", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tisty-at-"));
+  const file = join(dir, "tisty");
+  writeFileSync(file, "");
+  assert.equal(installedAt(file), realpathSync.native(file));
+  assert.equal(installedAt(join(dir, "nothing")), undefined);
+  if (process.platform === "win32") return;
+  symlinkSync(file, join(dir, "link"));
+  assert.equal(installedAt(join(dir, "link")), realpathSync.native(file));
+});
+
+test("the npm package carries the repository's licence", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  assert.equal(read("../plugins/tisty/LICENSE"), read("../LICENSE"));
 });

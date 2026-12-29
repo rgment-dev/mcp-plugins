@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
@@ -118,6 +118,21 @@ test("the hook hands known moments to Tisty and still drops one it does not know
   assert.equal((await ran(["claude-code", "typed"], env)).said, "hook claude-code typed");
   assert.equal((await ran(["gemini-cli", "skill"], env)).said, "hook gemini-cli skill");
   assert.equal((await ran(["claude-code", "later"], env)).said, "");
+});
+
+test("with two Tistys on the PATH the hook is answered by the newest", { skip: process.platform === "win32" }, async () => {
+  const home = mkdtempSync(join(tmpdir(), "tisty-two-"));
+  const dirs = ["998.0.0", "999.0.0"].map((version) => {
+    const dir = join(home, version);
+    mkdirSync(dir);
+    const file = join(dir, "tisty");
+    writeFileSync(file, `#!/bin/sh\n[ "$1" = --version ] && echo "tisty ${version}" || printf %s "${version}"\n`);
+    chmodSync(file, 0o755);
+    return dir;
+  });
+  const PATH = [...dirs, dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter);
+  const { said } = await ran(["claude-code", "stop"], { HOME: home, PATH, TISTY_PATH: "", WSL_DISTRO_NAME: "" });
+  assert.equal(said, "999.0.0");
 });
 
 test("Cursor reads a hooks file of its own and is given none", () => {
