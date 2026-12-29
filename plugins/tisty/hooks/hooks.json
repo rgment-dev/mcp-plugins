@@ -1,5 +1,5 @@
 {
-  "description": "Tisty's hooks: a session starts with the tasks it left open, a new note or command writing prose outside a repository asks first whether it belongs in Tisty, a turn that edited files without writing in Tisty, or ticked every step without saying the task done, is handed back once, and right after a push, a new pull request or a merge the agent is asked to record it on its task. Each skill the agent uses is counted, unless measuring is off in Tisty.",
+  "description": "Tisty's hooks: a session starts with the tasks it left open, a new note or command writing prose outside a repository asks first whether it belongs in Tisty, a turn that edited a project's files without writing in Tisty, or ticked every step without saying the task done, is handed back once, and right after a push, a new pull request or a merge the agent is asked to record it on its task. Each skill the agent uses is counted, unless measuring is off in Tisty.",
   "hooks": {
     "PostToolUse": [
       {

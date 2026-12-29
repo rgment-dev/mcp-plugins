@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
@@ -101,7 +104,7 @@ test("verifySurface fails when version is below 1.52.0 or missing", () => {
   }
 });
 
-test("checkCompat queries simulated server with plugin-compat profile and closes client", async () => {
+test("checkCompat asks a server with data folders of its own, then closes it and removes them", async () => {
   const okServer = fakeServer({ serverInfo: { name: "tisty", version: "1.53.0" } });
   const summary = await checkCompat("/fake/tisty", { start: okServer.start });
 
@@ -109,7 +112,9 @@ test("checkCompat queries simulated server with plugin-compat profile and closes
   assert.equal(okServer.spawned.length, 1);
   assert.equal(okServer.spawned[0].command, "/fake/tisty");
   assert.deepEqual(okServer.spawned[0].args, ["mcp"]);
-  assert.equal(okServer.spawned[0].opts.env.TISTY_PROFILE, "plugin-compat");
+  const { env } = okServer.spawned[0].opts;
+  for (const name of ["TISTY_DATA", "TISTY_CONFIG", "TISTY_CACHE"]) assert.ok(env[name].startsWith(tmpdir()), name);
+  assert.equal(existsSync(dirname(env.TISTY_DATA)), false);
   assert.equal(okServer.spawned[0].child.closedByClient, true);
 
   const oldServer = fakeServer({ serverInfo: { name: "tisty", version: "1.51.0" } });

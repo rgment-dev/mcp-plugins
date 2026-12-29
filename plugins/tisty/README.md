@@ -43,6 +43,10 @@ the app's own MCP server, so what your assistant writes always matches the
 version of your data. This link makes no network calls of its own; what your
 assistant reads goes to the service it uses.
 
+A Diary you start with Tisty 1.61 or later comes open to your assistants: they can
+read it, and add to it when you ask. **Closed**, in the Diary itself or in
+Settings › Agents, keeps it to you. One you already had stays as you left it.
+
 | Install Tisty | |
 | --- | --- |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9PGVWXD8X93N) or `winget install rgdevment.Tisty` |
@@ -59,9 +63,10 @@ From 1.4.0 the plugin also brings Tisty's hooks to Claude Code, and the Gemini
 CLI extension brings them to Gemini CLI. When a session starts, your agent gets
 the tasks it left open and what moved, in about 2,000 characters. Before it
 writes a prose note outside a repository, it is asked once whether that belongs
-in Tisty. When a turn edited files and wrote nothing in Tisty, or ticked every
-step without saying the task done, the turn is handed back once so it records
-what moved with the proof. After a `git push`, a `gh pr create` or a
+in Tisty, and when the turn ends Tisty lists the notes left outside. When a turn
+edited a project's files and wrote nothing in Tisty, or ticked every step without
+saying the task done, the turn is handed back once so it records what moved with
+the proof. After a `git push`, a `gh pr create` or a
 `gh pr merge`, it is asked to record the pull request on its task, or the branch
 while it has none (Tisty 1.56 or later).
 They need a Tisty whose command line has `tisty hook`; with an older one they

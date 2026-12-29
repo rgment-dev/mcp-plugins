@@ -1,9 +1,9 @@
 # Security policy
 
 The plugins here hold no code that touches your data: each one starts the MCP
-server of an app installed on your own computer, and teaches the assistant how
-to use it. A plugin's launcher only looks for that app and runs it; it opens no
-network connection and keeps nothing.
+server of an app installed on your own computer. A plugin's launcher only looks
+for that app and runs it, and its hooks hand that same app what the assistant
+sends them; they open no network connection and keep nothing.
 
 ## Reporting a vulnerability
 

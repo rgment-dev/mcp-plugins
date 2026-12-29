@@ -85,8 +85,9 @@ correct them passage by passage, change their tables by rows and columns, draw
 diagrams in Mermaid, file them into folders, attach files, jot and sort ideas on
 the Ideas sheet and search open and archived work. It can also discard a step
 with why, mark one important, and record a task's pull requests, issues and
-branches with `task_note`. It never closes or deletes anything: it says a task
-is done and the person confirms it in the app.
+branches with `task_note`. When the person asks, it changes the dates, priority
+and tags of their own tasks (Tisty 1.59). It never closes or deletes anything:
+it says a task is done and the person confirms it in the app.
 
 Since Tisty 1.58, `task_resolve` takes `outcome: "reopen"`, with why, on a task
 closed as done: it asks to reopen it when the work failed or was closed too
@@ -96,5 +97,11 @@ closed. Only the session leading a task ticks its steps and resolves it; others
 leave notes on their step. If a power cut leaves the last change half written,
 the server sets that line aside and goes on, and its next answer says so in one
 line.
+
+The person's Diary, `doc: "Diary"`, answers only while it is open to assistants:
+one begun with Tisty 1.61 or later comes open, an earlier one stays as it was, and
+the person closes or opens it in the Diary itself or in Settings › Agents. Add to
+it only when they ask, with `doc_edit` and `mode: "append"`; what is already there
+cannot be changed.
 
 More in the [documentation](https://www.tisty.app/docs/agents-and-mcp/).

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { AT, parseArgs, refresh, surfaceChanged } from "../scripts/lobehub.mjs";
+import { AT, parseArgs, refresh, serverOf, surfaceChanged } from "../scripts/lobehub.mjs";
 
 function makeManifest(overrides = {}) {
   return {
@@ -176,6 +177,30 @@ test("refresh updates manifest and preserves owner metadata when tools, resource
         assert.deepEqual(written.tags, current.tags);
       });
     }
+  }
+});
+
+test("refresh writes nothing when the server offers somebody's documents", () => {
+  withTempManifest(makeManifest(), ({ manifestPath, raw }) => {
+    const resources = [{ name: "My notes", uri: "tisty:doc/1234-0001" }];
+    assert.throws(
+      () => refresh({ version: "1.52.0", tisty: "tisty", manifestPath, verifyVersion: () => {}, probe: () => ({ resources }) }),
+      /1 document\(s\) of a person/,
+    );
+    assert.equal(readFileSync(manifestPath, "utf8"), raw);
+  });
+});
+
+test("the server LobeHub's CLI starts keeps to the data folders it was given", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lobehub-server-"));
+  try {
+    writeFileSync(join(dir, "server.mjs"), serverOf(process.execPath, { TISTY_DATA: "own data" }));
+    // Node stands for Tisty: it is handed «mcp», a script here that says which data it was given.
+    writeFileSync(join(dir, "mcp"), "console.log(process.env.TISTY_DATA)");
+    const ran = spawnSync(process.execPath, ["server.mjs"], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH } });
+    assert.equal(ran.stdout.trim(), "own data", ran.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
