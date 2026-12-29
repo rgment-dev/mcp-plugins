@@ -58,7 +58,7 @@
     "The four inherit tools (workspace_resume, workspace_search, workspace_read, workspace_help) declare readOnlyHint: true and destructiveHint: false, and only read the local Tisty workspace; workspace_resume also remembers where the agent last looked.",
     "All ten review tools stay inside the local workspace and never delete files or close tasks; task_update, task_edit_steps, task_note, doc_edit, and doc_edit_table carry destructiveHint: true because they can overwrite or clear content.",
     "file_transfer declares destructiveHint: true and crosses the workspace boundary to local disk directories for attach, import_doc, and export_doc, so it defaults to block; unlisted tools stay on review.",
-    "The server runs locally over stdio with no account or network; only file_transfer declares openWorldHint: true, because it reaches folders outside the workspace. The npm launcher tisty-mcp (Apache-2.0) locates and starts the local Tisty binary via tisty mcp (AGPL-3.0), or exposes read-only install_tisty if absent.",
+    "The server runs locally over stdio with no account or network; only file_transfer declares openWorldHint: true. The npm launcher tisty-mcp (Apache-2.0) starts the local Tisty binary via tisty mcp (AGPL-3.0), or exposes read-only install_tisty if absent.",
     "Launch-identity matching covers package-launcher invocations of tisty-mcp (such as npx -y tisty-mcp); native delegated controls can still tighten mcp__tisty__* calls by namespace even for direct launches."
   ]
 }
