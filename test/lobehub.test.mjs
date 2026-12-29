@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { parseArgs, refresh, surfaceChanged } from "../scripts/lobehub.mjs";
+import { AT, parseArgs, refresh, serverOf, surfaceChanged } from "../scripts/lobehub.mjs";
 
 function makeManifest(overrides = {}) {
   return {
@@ -176,5 +177,55 @@ test("refresh updates manifest and preserves owner metadata when tools, resource
         assert.deepEqual(written.tags, current.tags);
       });
     }
+  }
+});
+
+test("refresh writes nothing when the server offers somebody's documents", () => {
+  withTempManifest(makeManifest(), ({ manifestPath, raw }) => {
+    const resources = [{ name: "My notes", uri: "tisty:doc/1234-0001" }];
+    assert.throws(
+      () => refresh({ version: "1.52.0", tisty: "tisty", manifestPath, verifyVersion: () => {}, probe: () => ({ resources }) }),
+      /1 document\(s\) of a person/,
+    );
+    assert.equal(readFileSync(manifestPath, "utf8"), raw);
+  });
+});
+
+test("the server LobeHub's CLI starts keeps to the data folders it was given", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lobehub-server-"));
+  try {
+    writeFileSync(join(dir, "server.mjs"), serverOf(process.execPath, { TISTY_DATA: "own data" }));
+    // Node stands for Tisty: it is handed «mcp», a script here that says which data it was given.
+    writeFileSync(join(dir, "mcp"), "console.log(process.env.TISTY_DATA)");
+    const ran = spawnSync(process.execPath, ["server.mjs"], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH } });
+    assert.equal(ran.stdout.trim(), "own data", ran.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// What @lobehub/market-sdk 0.57.0 types a plugin version with; LobeHub refuses the whole listing for one field more.
+const TAKES = {
+  listing: [
+    "artifacts", "author", "authorUrl", "category", "cloudEndpoint", "deploymentOptions", "description", "homepage",
+    "icon", "identifier", "localizations", "name", "prompts", "resources", "tags", "tools", "version",
+  ],
+  option: ["connection", "description", "installationDetails", "installationMethod", "isRecommended", "oauth"],
+  connection: ["args", "command", "configSchema", "type", "url"],
+  installation: [
+    "buildCommand", "buildContext", "buildRequired", "env", "fileName", "gitRepo", "headers", "imageName", "oauth",
+    "packageName", "remotePackage", "repositoryUrlToClone", "requirementsFile", "runCommandExample", "setupSteps", "url",
+  ],
+};
+
+test("the real listing holds only fields LobeHub takes", () => {
+  const listing = JSON.parse(readFileSync(new URL(`../${AT}`, import.meta.url), "utf8"));
+  const beyond = (value, takes) => Object.keys(value).filter((key) => !takes.includes(key));
+  assert.deepEqual(beyond(listing, TAKES.listing), []);
+  assert.ok(listing.deploymentOptions.length);
+  for (const option of listing.deploymentOptions) {
+    assert.deepEqual(beyond(option, TAKES.option), []);
+    assert.deepEqual(beyond(option.connection, TAKES.connection), []);
+    assert.deepEqual(beyond(option.installationDetails, TAKES.installation), []);
   }
 });

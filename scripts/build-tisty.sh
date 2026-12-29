@@ -15,6 +15,8 @@ cd "$folder"
 cargo fetch --locked >&2
 sed -i.bak -e "s/^version = .*/version = \"$version\"/" Cargo.toml && rm -f Cargo.toml.bak
 cargo update --workspace --offline >&2
+# Since 1.61 a build carries Tisty's own plugins, and stops when they were not brought and checked first.
+if [ -d crates/tisty-officials ]; then cargo run --release --locked -p tisty-officials >&2; fi
 cargo build --release --locked -p tisty-cli >&2
 built="$PWD/target/release/tisty"
 test "$("$built" --version)" = "tisty $version"

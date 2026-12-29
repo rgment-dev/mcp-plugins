@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { connectMcp } from "./mcp-client.mjs";
+import { ownData } from "./own-data.mjs";
 
 export const MINIMUM_TISTY = "1.52.0";
 
@@ -61,12 +62,10 @@ export function verifySurface({ serverInfo, tools = [], prompts = [] }) {
 }
 
 export async function checkCompat(tisty, options = {}) {
-  // A profile of its own, so the check never reaches anybody's real data.
-  const client = connectMcp(tisty, ["mcp"], {
-    ...options,
-    env: { ...process.env, TISTY_PROFILE: "plugin-compat", ...options.env },
-  });
+  const own = ownData();
+  let client;
   try {
+    client = connectMcp(tisty, ["mcp"], { ...options, env: { ...process.env, ...options.env, ...own.env } });
     const hello = await client.initialize({
       clientInfo: { name: "mcp-plugins-compat", version: "1" },
     });
@@ -74,7 +73,8 @@ export async function checkCompat(tisty, options = {}) {
     const { prompts = [] } = await client.request("prompts/list");
     return verifySurface({ serverInfo: hello.serverInfo, tools, prompts });
   } finally {
-    await client.close();
+    await client?.close();
+    own.remove();
   }
 }
 

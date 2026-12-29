@@ -1,7 +1,7 @@
 {
   "author": "rgdevment",
   "authorUrl": "https://github.com/rgment-dev",
-  "description": "Shared working memory for you and your AI agent: notes, documents and tasks in local Markdown, in Tisty for Windows and macOS. Your assistant picks up where it left off, files tasks with steps and dates, keeps a dated journal, writes and edits documents passage by passage, reads them by outline and section, jots and sorts ideas on Brainstorm, and searches past work over local stdio, with no account or server; it never closes or deletes anything. It works without an agent too, the traditional way: your notes, documents and tasks, by hand and at your own pace.",
+  "description": "Shared working memory for you and your AI agent: notes, documents and tasks in local Markdown, in Tisty for Windows and macOS. Your assistant picks up where it left off, files tasks with steps and dates, keeps a dated journal, writes and edits documents passage by passage, reads them by outline and section, jots and sorts ideas on the Ideas sheet, and searches past work over local stdio, with no account or server; it never closes or deletes anything. It works without an agent too, the traditional way: your notes, documents and tasks, by hand and at your own pace.",
   "homepage": "https://www.tisty.app/",
   "identifier": "rgdevment-tisty",
   "name": "Tisty",
@@ -119,7 +119,7 @@
     {
       "name": "workspace_resume",
       "title": "Resume workspace state and changes",
-      "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks this client worked on here (maybe in another session) and a `cursor`. Read-only: it changes no task or doc; it only remembers, per client, where you last looked. `since` replays what moved after an earlier `cursor`, instant or day, yours included, without the overview, and remembers nothing. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
+      "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks this client worked on here (maybe in another session) and a `cursor`. Read-only: it changes no task or doc; it only remembers, per client, where you last looked. `since` replays what moved after an earlier `cursor` or instant, or during one day alone, yours included, without the overview, and remembers nothing. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1110,7 +1110,7 @@
             "type": "string"
           },
           "doc": {
-            "description": "Doc, task-page or task ID",
+            "description": "Doc, task-page or task ID; `Diary`: the person's diary, once open to you",
             "type": "string"
           },
           "echo": {
@@ -1169,7 +1169,7 @@
             "type": "integer"
           },
           "under": {
-            "description": "`append`: heading to add under; the end if left out",
+            "description": "`append`: heading to add under; the end if left out. On the diary, the day, YYYY-MM-DD; today if left out",
             "type": "string"
           },
           "version": {
@@ -1533,9 +1533,9 @@
       }
     }
   ],
-  "version": "1.60.0",
+  "version": "1.61.0",
   "category": "productivity",
-  "icon": "https://raw.githubusercontent.com/rgment-dev/Tisty/v1.59.0/assets/icons/tisty-512.png",
+  "icon": "https://raw.githubusercontent.com/rgment-dev/Tisty/v1.61.0/assets/icons/tisty-512.png",
   "tags": [
     "memory",
     "agent-memory",
@@ -1556,7 +1556,7 @@
     {
       "locale": "es-ES",
       "name": "Tisty",
-      "description": "Memoria de trabajo compartida para ti y tu agente de IA: notas, documentos y tareas en Markdown local, en Tisty para Windows y macOS. Tu asistente retoma donde quedó, anota tareas con pasos y fechas, lleva una bitácora con fechas, escribe y corrige documentos por pasajes, los lee por índice y sección, anota y ordena ideas en la Lluvia de ideas, y busca trabajo pasado por stdio local, sin cuenta ni servidor; nunca cierra ni borra nada. También funciona sin agente, a la manera tradicional: tus notas, documentos y tareas, a mano y a tu ritmo."
+      "description": "Memoria de trabajo compartida para ti y tu agente de IA: notas, documentos y tareas en Markdown local, en Tisty para Windows y macOS. Tu asistente retoma donde quedó, anota tareas con pasos y fechas, lleva una bitácora con fechas, escribe y corrige documentos por pasajes, los lee por índice y sección, anota y ordena ideas en la hoja Ideas, y busca trabajo pasado por stdio local, sin cuenta ni servidor; nunca cierra ni borra nada. También funciona sin agente, a la manera tradicional: tus notas, documentos y tareas, a mano y a tu ritmo."
     }
   ],
   "deploymentOptions": [
@@ -1575,28 +1575,11 @@
       "installationDetails": {
         "packageName": "tisty-mcp",
         "setupSteps": [
+          "Install Node.js 18 or later, unless `node --version` already shows one: npx runs the tisty-mcp launcher with it.",
           "Install Tisty: from the Microsoft Store or `winget install rgdevment.Tisty` on Windows, or `brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/tisty` on macOS.",
           "Open Tisty once. Settings › Agents keeps the door for assistants open or closed."
         ]
-      },
-      "systemDependencies": [
-        {
-          "name": "node",
-          "type": "runtime",
-          "requiredVersion": ">=18",
-          "checkCommand": "node --version",
-          "description": "Runs the tisty-mcp launcher through npx."
-        },
-        {
-          "name": "tisty",
-          "type": "application",
-          "description": "The free Tisty app for Windows or macOS, whose own server the launcher starts.",
-          "installInstructions": {
-            "windows": "winget install rgdevment.Tisty",
-            "macos": "brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/tisty"
-          }
-        }
-      ]
+      }
     }
   ]
 }

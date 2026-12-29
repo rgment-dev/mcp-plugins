@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
+import { ownData } from "./own-data.mjs";
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 export const TARGETS = {
@@ -13,10 +15,13 @@ export const TARGETS = {
 };
 
 function ran(tisty, args, run) {
-  const out = run(tisty, args, {
-    encoding: "utf8",
-    env: { ...process.env, LANG: "C.UTF-8", TISTY_PROFILE: "plugin-compat" },
-  });
+  const own = ownData();
+  let out;
+  try {
+    out = run(tisty, args, { encoding: "utf8", env: { ...process.env, LANG: "C.UTF-8", ...own.env } });
+  } finally {
+    own.remove();
+  }
   if (out.error) throw new Error(`${tisty} could not start: ${out.error.message}`);
   if (out.status !== 0) {
     const how = out.signal ?? `exit ${out.status}`;

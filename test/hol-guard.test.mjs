@@ -301,3 +301,11 @@ test("run rejects bad arguments with code 2", () => {
     assert.match(run([], options).error, /usage/);
   });
 });
+
+test("the real profile names in its words the tools it lets through", () => {
+  const profile = JSON.parse(readFileSync(REAL_PROFILE, "utf8"));
+  const inherits = profile.tools.filter((entry) => entry.state === "inherit").map((entry) => entry.name).sort();
+  for (const words of [profile.description, profile.saferAlternatives[0]]) {
+    assert.deepEqual([...new Set(words.match(/workspace_\w+/g))].sort(), inherits);
+  }
+});

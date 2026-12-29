@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -102,9 +102,39 @@ export function newest(candidates, ask = askVersion) {
   return best?.file;
 }
 
-function askVersion(file) {
-  const asked = spawnSync(file, ["--version"], { encoding: "utf8", timeout: 10_000, windowsHide: true });
+function askVersion(file, timeout = 10_000) {
+  const asked = spawnSync(file, ["--version"], { encoding: "utf8", timeout, windowsHide: true });
   return asked.status === 0 ? asked.stdout.trim() : undefined;
+}
+
+/** Every place, the newest Tisty first; a hook runs at each tool call, so versions are asked only when two are there. */
+export function newestFirst(candidates, { at = installedAt, ask = askSoon } = {}) {
+  const installs = new Map();
+  for (const file of candidates) {
+    const install = at(file);
+    if (install && !installs.has(install)) installs.set(install, file);
+  }
+  if (installs.size < 2) return candidates;
+  const first = newest(installs.values(), ask);
+  return first ? [first, ...candidates.filter((file) => file !== first)] : candidates;
+}
+
+// Assistants give a hook about ten seconds, and the answer itself has to fit in them.
+const askSoon = (file) => askVersion(file, 2_000);
+
+/** The file a place leads to, or undefined when nothing is there. */
+export function installedAt(file) {
+  try {
+    lstatSync(file);
+  } catch {
+    return undefined;
+  }
+  try {
+    return realpathSync.native(file);
+  } catch {
+    // Windows lets nobody follow the Store's alias, which runs all the same.
+    return file;
+  }
 }
 
 export function run(file, args) {

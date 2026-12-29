@@ -6,10 +6,10 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
+import { ownData } from "./own-data.mjs";
+
 export const MARKET_CLI = "@lobehub/market-cli@0.0.43";
 export const AT = "listings/lobehub/tisty/lhm.plugin.json";
-// A profile of its own, so reading the tools never opens the door on anybody's real data.
-const PROFILE = "lobehub-listing";
 const USAGE = "usage: node scripts/lobehub.mjs <version, like 1.33.0> <path-to-tisty> [--if-changed]";
 
 export function parseArgs(argv) {
@@ -39,6 +39,12 @@ export function surfaceChanged(current, fresh) {
   return !isDeepStrictEqual(surfaceOf(current), surfaceOf(fresh));
 }
 
+// The listing is public, and a document Tisty offers by its own address is somebody's.
+export function refuseDocuments(fresh) {
+  const documents = (fresh.resources ?? []).filter((one) => one.uri?.startsWith("tisty:doc/"));
+  if (documents.length) throw new Error(`the server offers ${documents.length} document(s) of a person, so nothing is written`);
+}
+
 export function buildManifest(current, fresh, version) {
   return {
     ...current,
@@ -55,19 +61,29 @@ function checkVersion(tisty, version) {
   }
 }
 
+// LobeHub's CLI starts a server with few of its own variables, so the data folders are set on the way in.
+export function serverOf(tisty, env) {
+  return `import { spawn } from "node:child_process";
+const env = { ...process.env, ...${JSON.stringify(env)} };
+const server = spawn(${JSON.stringify(tisty)}, ["mcp"], { stdio: "inherit", windowsHide: true, env });
+server.on("exit", (code) => process.exit(code ?? 1));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
+`;
+}
+
 function probeMarketCli(tisty, description) {
   const scratch = mkdtempSync(join(tmpdir(), "lobehub-"));
+  const own = ownData();
   try {
     // init infers the description from package.json when the server does not give one.
     writeFileSync(join(scratch, "package.json"), JSON.stringify({ description }));
+    writeFileSync(join(scratch, "server.mjs"), serverOf(resolve(tisty), own.env));
     // npx needs a shell on Windows, which splits on spaces: the whole server command goes as one quoted word.
-    execSync(
-      `npx -y ${MARKET_CLI} plugin init --stdio "${tisty} mcp" --dir "${scratch}" --force`,
-      { stdio: "inherit", env: { ...process.env, TISTY_PROFILE: PROFILE } },
-    );
+    execSync(`npx -y ${MARKET_CLI} plugin init --stdio "node server.mjs" --dir . --force`, { stdio: "inherit", cwd: scratch });
     return JSON.parse(readFileSync(join(scratch, "lhm.plugin.json"), "utf8"));
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+    own.remove();
   }
 }
 
@@ -82,6 +98,7 @@ export function refresh({
   verifyVersion(tisty, version);
   const current = JSON.parse(readFileSync(manifestPath, "utf8"));
   const fresh = probe(tisty, current.description);
+  refuseDocuments(fresh);
   const changed = surfaceChanged(current, fresh);
   if (ifChanged && !changed) {
     return {
