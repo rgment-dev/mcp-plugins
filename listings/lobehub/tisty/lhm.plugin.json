@@ -259,7 +259,7 @@
     {
       "name": "workspace_read",
       "title": "Read a task, document, card, or table",
-      "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes, with their weight; `ref` opens one step, record or note, `full` adds the step pages and the trail (12,000 chars; `chars` to 40,000). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
+      "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records, references and latest notes, with their weight; `ref` opens one step, record, note or reference, `full` adds the step pages and the trail (12,000 chars; `chars` to 40,000). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -276,7 +276,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`, the records `prs`, `issues`",
+            "description": "Index keys, e.g. state, steps, references; the notes are `journal`, the page `document`, the records `prs`, `issues`",
             "items": {
               "type": "string"
             },
@@ -322,7 +322,7 @@
             "type": "string"
           },
           "ref": {
-            "description": "Opens a step, record or note; a note brings its files' text",
+            "description": "Opens a step, record, note or reference; a note brings its files' text",
             "type": "string"
           },
           "section": {
@@ -421,7 +421,7 @@
     {
       "name": "task_create",
       "title": "Create one or more tasks",
-      "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none; a past `deadline` is kept and said overdue. Returns each ID, its list (the inbox if none) and a link for the person; adds #agent to its tags.",
+      "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting knowledge goes in `doc_create`, and a task that exists changes through `task_update`. `source` is the one thing it came from; what else explains it goes in `references`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past, a bad reference or an unknown list without `new_list`; more than 32 `tasks` writes none; a past `deadline` is kept and said overdue. Returns each ID, its list (the inbox if none), each reference's `ref` and a link for the person; adds #agent to its tags.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -464,7 +464,7 @@
           "parts": {
             "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's",
             "items": {
-              "description": "Also takes date, deadline, description, list, new_list, priority, remind, repeat, source, until, each as the top-level field",
+              "description": "Also takes date, deadline, description, list, new_list, priority, references, remind, repeat, source, until, each as the top-level field",
               "properties": {
                 "for": {
                   "description": "Defaults to the parent's",
@@ -510,6 +510,62 @@
             ],
             "type": "string"
           },
+          "references": {
+            "description": "Links that explain it, with no stage (its own PR or issue is a `task_note` `record`); each on the narrowest task or step",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "agent": {
+                  "description": "A session's client, as `codex`; yours if left out",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "Read from the target if left out; needed for branch, worktree, session, file and other",
+                  "enum": [
+                    "pr",
+                    "issue",
+                    "discussion",
+                    "ticket",
+                    "commit",
+                    "branch",
+                    "worktree",
+                    "session",
+                    "run",
+                    "release",
+                    "design",
+                    "page",
+                    "web",
+                    "doc",
+                    "task",
+                    "file",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "`host/owner/name`: a commit's, branch's or worktree's",
+                  "type": "string"
+                },
+                "step": {
+                  "description": "Exact text of its step; left out, the task",
+                  "type": "string"
+                },
+                "target": {
+                  "description": "Its URL, or: doc or task ID, full commit hash, branch name, session id, attachment name; for `other`, a line of text",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "Its line in the list; left out, taken from the target",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "remind": {
             "description": "Future local times to ring, YYYY-MM-DD HH:MM; a day alone rings at 09:00",
             "items": {
@@ -542,7 +598,7 @@
           "tasks": {
             "description": "Up to 32 tasks, each with this call's fields; nothing else goes beside it",
             "items": {
-              "description": "Also takes again, date, deadline, description, list, new_list, part_of, parts, priority, remind, repeat, source, steps, tags, until, each as the top-level field",
+              "description": "Also takes again, date, deadline, description, list, new_list, part_of, parts, priority, references, remind, repeat, source, steps, tags, until, each as the top-level field",
               "properties": {
                 "for": {
                   "description": "\"agent\" or \"person\"",
@@ -585,11 +641,67 @@
     },
     {
       "name": "task_update",
-      "title": "Update open task metadata",
-      "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, reminders, priority and tags change on any open task when asked, one already said done too, but its `title` and `description` are refused; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
+      "title": "Update task metadata and references",
+      "description": "Change what a task says about itself: title, description, dates, reminders, priority, tags, list or parent, owner, lead, or references (links that explain it). Steps and `state` go through `task_edit_steps`, the journal and its own PR or issue (a `record`) through `task_note`, the end through `task_resolve`. Change the person's dates, reminders, priority and tags, or remove a reference they added, only when they ask. A task said done refuses `title` and `description`; one closed as done takes only references, and a dropped one none. A reference already there is updated, never doubled; a bad one refuses the call, writing nothing. Returns what changed, each reference's `ref` and, in `was`, what it replaced.",
       "inputSchema": {
         "type": "object",
         "properties": {
+          "add_references": {
+            "description": "Up to 32 links, with no stage; each on the narrowest level: a step, the task, or its parent (call with that `task`). Its own PR or issue is a `record`",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "agent": {
+                  "description": "A session's client, as `codex`; yours if left out",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "Read from the target if left out; needed for branch, worktree, session, file and other",
+                  "enum": [
+                    "pr",
+                    "issue",
+                    "discussion",
+                    "ticket",
+                    "commit",
+                    "branch",
+                    "worktree",
+                    "session",
+                    "run",
+                    "release",
+                    "design",
+                    "page",
+                    "web",
+                    "doc",
+                    "task",
+                    "file",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "`host/owner/name`: a commit's, branch's or worktree's",
+                  "type": "string"
+                },
+                "step": {
+                  "description": "Step it belongs to, by ref or exact text; left out, the task",
+                  "type": "string"
+                },
+                "target": {
+                  "description": "Its URL, or: doc or task ID, full commit hash, branch name, session id, attachment name; for `other`, a line of text",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "Its line in the list; left out, taken from the target",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "add_reminders": {
             "description": "Future local times to ring, YYYY-MM-DD HH:MM; a day alone rings at 09:00",
             "items": {
@@ -608,22 +720,62 @@
             "description": "With `for`: why, for the person",
             "type": "string"
           },
+          "change_references": {
+            "description": "Correct, retitle, retarget or move references",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "description": "Right one, as in `add_references`",
+                  "type": "string"
+                },
+                "ref": {
+                  "description": "Its `ref-…` from `workspace_read`",
+                  "type": "string"
+                },
+                "step": {
+                  "description": "Step it moves to; null: the task itself",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "target": {
+                  "description": "New target; its `ref` changes, and the answer brings the new one",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "New title",
+                  "type": "string"
+                },
+                "to": {
+                  "description": "ID of the parent or part it moves to",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ref"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "date": {
-            "description": "YYYY-MM-DD",
+            "description": "YYYY-MM-DD; null clears it",
             "type": [
               "string",
               "null"
             ]
           },
           "deadline": {
-            "description": "YYYY-MM-DD",
+            "description": "YYYY-MM-DD; null clears it",
             "type": [
               "string",
               "null"
             ]
           },
           "description": {
-            "description": "Details in Markdown; replaces the whole description",
+            "description": "Details in Markdown; replaces the whole description, so read it first",
             "type": "string"
           },
           "for": {
@@ -666,6 +818,13 @@
               "string",
               "null"
             ]
+          },
+          "remove_references": {
+            "description": "Their `ref-…`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "remove_reminders": {
             "description": "Ring times to drop, as `workspace_read` lists them",
@@ -794,7 +953,7 @@
     {
       "name": "task_note",
       "title": "Add or reword a task journal note",
-      "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note. With `record`, `add` also files a PR, issue or pending item, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
+      "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, a link, ticket, commit or session that only explains the task in `task_update` (`add_references`), long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note. With `record`, `add` also files the task's own PR, issue or pending item, which has a stage, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a new PR or issue `record` whose `url` is another kind of link; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -903,7 +1062,7 @@
     {
       "name": "task_resolve",
       "title": "Propose task completion or cancellation",
-      "description": "Propose how a task ends, for the person to confirm in the window. Use it once the whole task is finished (every round, your review and its fixes) or should stop; a round, review or fix still planned goes in first as steps (`task_edit_steps` `add`); a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one this client marked, it takes the mark back); `withdraw` takes back a mark given through this client on this computer while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed; `done` the first time local git shows a record's work unpublished, read only where Tisty knows the repo's folder on this computer (send `why` to go on; with no folder known, the answer says git was not read); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
+      "description": "Propose how a task ends, for the person to confirm in the window. Use it once the whole task is finished (every round, your review and its fixes) or should stop; a round, review or fix still planned goes in first as steps (`task_edit_steps` `add`); a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one this client marked, it takes the mark back); `withdraw` takes back a mark given through this client on this computer while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed (a reference never holds it back); `done` the first time local git shows a record's work unpublished, read only where Tisty knows the repo's folder on this computer (send `why` to go on; with no folder known, the answer says git was not read); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1533,9 +1692,9 @@
       }
     }
   ],
-  "version": "1.61.0",
+  "version": "1.61.1",
   "category": "productivity",
-  "icon": "https://raw.githubusercontent.com/rgment-dev/Tisty/v1.61.0/assets/icons/tisty-512.png",
+  "icon": "https://raw.githubusercontent.com/rgment-dev/Tisty/v1.61.1/assets/icons/tisty-512.png",
   "tags": [
     "memory",
     "agent-memory",
